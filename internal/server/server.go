@@ -5,6 +5,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 
@@ -28,13 +29,13 @@ type Forecasts interface {
 
 // SearchInput is the input of search_locations.
 type SearchInput struct {
-	Query string `json:"query" jsonschema:"Place name, 4-digit Swiss postal code or station code, e.g. Zürich, 8001 or LSN"`
+	Query string `json:"query" jsonschema:"Local place name, 4-digit Swiss postal code or station code, e.g. Genève (not Geneva), 8001 or LSN"`
 	Limit int    `json:"limit,omitempty" jsonschema:"Maximum number of results, 1 to 20, default 10"`
 }
 
 // LocationInput is the input of get_forecast and get_freezing_level.
 type LocationInput struct {
-	Location string `json:"location" jsonschema:"Place name, 4-digit Swiss postal code or station code; use search_locations first when unsure"`
+	Location string `json:"location" jsonschema:"Local place name (Genève, not Geneva; Luzern, not Lucerne), 4-digit Swiss postal code or station code; use search_locations first when unsure"`
 	Days     int    `json:"days,omitempty" jsonschema:"Number of days starting today, 1 to 8, default 3"`
 }
 
@@ -102,7 +103,7 @@ func (h handlers) search(ctx context.Context, _ *mcp.CallToolRequest, in SearchI
 func (h handlers) forecast(ctx context.Context, _ *mcp.CallToolRequest, in LocationInput) (*mcp.CallToolResult, meteoswiss.ForecastResult, error) {
 	res, err := h.f.Forecast(ctx, in.Location, in.Days)
 	if err != nil {
-		return nil, res, err
+		return nil, res, withHint(err)
 	}
 	return textResult(formatForecast(in.Location, res)), res, nil
 }
@@ -110,7 +111,7 @@ func (h handlers) forecast(ctx context.Context, _ *mcp.CallToolRequest, in Locat
 func (h handlers) freezingLevel(ctx context.Context, _ *mcp.CallToolRequest, in LocationInput) (*mcp.CallToolResult, meteoswiss.FreezingLevelResult, error) {
 	res, err := h.f.FreezingLevel(ctx, in.Location, in.Days)
 	if err != nil {
-		return nil, res, err
+		return nil, res, withHint(err)
 	}
 	return textResult(formatFreezingLevel(in.Location, res)), res, nil
 }
@@ -138,6 +139,14 @@ func outputSchema[T any]() *jsonschema.Schema {
 		panic(fmt.Sprintf("output schema of %T: %v", *new(T), err)) // a programming error, caught by tests
 	}
 	return schema
+}
+
+// withHint adds to a no-match error what the assistant can try next.
+func withHint(err error) error {
+	if errors.Is(err, meteoswiss.ErrNoMatch) {
+		return fmt.Errorf("%w. Use the local name (Genève, Luzern, Basel, not Geneva, Lucerne, Basle), a postal code, or search_locations", err)
+	}
+	return err
 }
 
 func textResult(text string) *mcp.CallToolResult {

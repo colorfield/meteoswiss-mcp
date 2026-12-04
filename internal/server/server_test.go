@@ -36,7 +36,10 @@ func (f fakeForecasts) meta() meteoswiss.Meta {
 	return m
 }
 
-func (f fakeForecasts) Search(context.Context, string, int) (meteoswiss.SearchResult, error) {
+func (f fakeForecasts) Search(_ context.Context, query string, _ int) (meteoswiss.SearchResult, error) {
+	if query == "Geneva" {
+		return meteoswiss.SearchResult{Meta: f.meta()}, nil
+	}
 	return meteoswiss.SearchResult{Points: []meteoswiss.Point{zurich}, Meta: f.meta()}, nil
 }
 
@@ -183,7 +186,7 @@ func TestGetForecastCandidates(t *testing.T) {
 	if !strings.HasPrefix(got, `Several forecast points match "Lausanne"`) {
 		t.Errorf("text does not start with the ambiguity notice:\n%s", got)
 	}
-	for _, want := range []string{"Lausanne (postal code, 1003)", "Lausanne (station, LSN)"} {
+	for _, want := range []string{"exact name", "Lausanne (postal code, 1003)", "Lausanne (station, LSN)"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("text lacks candidate %q:\n%s", want, got)
 		}
@@ -196,6 +199,11 @@ func TestGetForecastNoMatch(t *testing.T) {
 
 	if !res.IsError || !strings.Contains(text(t, res), "Atlantis") {
 		t.Errorf("IsError = %v, text %q; want a tool error naming Atlantis", res.IsError, text(t, res))
+	}
+	for _, want := range []string{"local name", "search_locations"} {
+		if !strings.Contains(text(t, res), want) {
+			t.Errorf("no-match text lacks the hint %q: %s", want, text(t, res))
+		}
 	}
 }
 
@@ -244,5 +252,14 @@ func TestGetForecastCandidatesTruncated(t *testing.T) {
 
 	if !strings.Contains(got, "Only the first") || !strings.Contains(got, "search_locations") {
 		t.Errorf("text does not say the list is truncated:\n%s", got)
+	}
+}
+
+func TestSearchNoResultHint(t *testing.T) {
+	cs := connect(t, fakeForecasts{})
+	got := text(t, call(t, cs, "search_locations", map[string]any{"query": "Geneva"}))
+
+	if !strings.Contains(got, "No forecast point matches") || !strings.Contains(got, "local name") {
+		t.Errorf("text lacks the local-name hint:\n%s", got)
 	}
 }

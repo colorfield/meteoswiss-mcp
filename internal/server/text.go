@@ -14,7 +14,7 @@ func formatSearch(query string, res meteoswiss.SearchResult) string {
 	var b strings.Builder
 	writeWarning(&b, res.Meta)
 	if len(res.Points) == 0 {
-		fmt.Fprintf(&b, "No forecast point matches %q.\n", query)
+		fmt.Fprintf(&b, "No forecast point matches %q. Use the local name (Genève, Luzern, Basel, not Geneva, Lucerne, Basle) or a postal code.\n", query)
 	} else {
 		fmt.Fprintf(&b, "Forecast points matching %q:\n", query)
 		for _, p := range res.Points {
@@ -94,7 +94,7 @@ func writeWarning(b *strings.Builder, m meteoswiss.Meta) {
 }
 
 func writeCandidates(b *strings.Builder, location string, candidates []meteoswiss.Point, truncated bool) {
-	fmt.Fprintf(b, "Several forecast points match %q. Ask again with the postal code or station code of one of them:\n", location)
+	fmt.Fprintf(b, "Several forecast points match %q. Ask again with the exact name, postal code or station code of one of them:\n", location)
 	for _, p := range candidates {
 		fmt.Fprintf(b, "- %s\n", pointLabel(p))
 	}

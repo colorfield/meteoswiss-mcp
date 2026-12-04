@@ -14,11 +14,13 @@ import (
 // DefaultSearchLimit is the number of points Search returns when limit <= 0.
 const DefaultSearchLimit = 10
 
-// Search finds the forecast points matching query, a place name or a 4-digit
-// postal code. Matching ignores case, accents and surrounding spaces:
+// Search finds the forecast points matching query: a place name, a 4-digit
+// postal code or a station code such as LSN. Matching ignores case, accents
+// and surrounding spaces:
 //
 //   - a 4-digit query matches the points of that postal code;
 //   - otherwise points whose name equals the query, if there are any;
+//   - otherwise the station with that station code, if there is one;
 //   - otherwise points whose name contains the query.
 //
 // Results are ordered postal codes first, then stations, then points of
@@ -38,6 +40,9 @@ func Search(points []Point, query string, limit int) []Point {
 		found = filter(points, func(p Point) bool { return p.PostalCode == q })
 	} else {
 		found = filter(points, func(p Point) bool { return normalize(p.Name) == q })
+		if len(found) == 0 {
+			found = filter(points, func(p Point) bool { return p.StationAbbr != "" && normalize(p.StationAbbr) == q })
+		}
 		if len(found) == 0 {
 			found = filter(points, func(p Point) bool { return strings.Contains(normalize(p.Name), q) })
 		}

@@ -66,6 +66,16 @@ func TestSearch(t *testing.T) {
 			},
 		},
 		{
+			name:  "station code",
+			query: "lsn",
+			check: func(t *testing.T, got []Point) {
+				want := []PointKey{{Station, 270}}
+				if !slices.Equal(keysOf(got), want) {
+					t.Errorf("got %v, want %v", keysOf(got), want)
+				}
+			},
+		},
+		{
 			name:  "substring",
 			query: "Fluntern",
 			check: func(t *testing.T, got []Point) {

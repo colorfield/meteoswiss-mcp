@@ -50,18 +50,29 @@ claude mcp add meteoswiss -- /absolute/path/to/meteoswiss-mcp
 
 Add `--scope user` to make it available in every project.
 
-**Claude Desktop**: in `~/Library/Application Support/Claude/claude_desktop_config.json`
-(macOS), then restart Claude Desktop:
+**Claude Desktop**: the configuration is
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS),
+also reachable from Settings → Developer → Edit Config.
 
-```json
-{
-  "mcpServers": {
-    "meteoswiss": {
-      "command": "/absolute/path/to/meteoswiss-mcp"
-    }
-  }
-}
-```
+1. Quit Claude Desktop completely (⌘Q). It rewrites this file when it quits,
+   so an edit made while it runs is lost.
+2. Add an `mcpServers` key next to the keys already in the file, such as
+   `preferences`. Keep them: they hold the app's own settings. `command` is
+   the path of the binary, not of the clone.
+
+   ```json
+   {
+     "preferences": { "...": "keep as is" },
+     "mcpServers": {
+       "meteoswiss": {
+         "command": "/Users/you/go/bin/meteoswiss-mcp"
+       }
+     }
+   }
+   ```
+
+3. Open Claude Desktop. `meteoswiss` appears in the chat's tools menu, and
+   its logs in `~/Library/Logs/Claude/mcp-server-meteoswiss.log`.
 
 Then ask, for example: "What's the weather in Lausanne this weekend?" or
 "How high is the freezing level above Zermatt tomorrow?".

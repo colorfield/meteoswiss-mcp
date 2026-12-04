@@ -104,6 +104,47 @@ Try the tools without a client using the
 npx @modelcontextprotocol/inspector --cli ./meteoswiss-mcp --method tools/call --tool-name get_forecast --tool-arg location=8001
 ```
 
+### Add a tool
+
+Work test first, from the data to the protocol:
+
+1. **Domain** (`internal/meteoswiss`): parse or compute what the tool needs,
+   then add a `Service` method returning a result struct that embeds `Meta`
+   (forecast run, download time, stale warning). Tests use the fixtures in
+   `testdata/` and the fake fetcher and clock in `service_test.go`.
+2. **Contract** (`internal/server/server.go`): add the method to the
+   `Forecasts` interface, and to `fakeForecasts` in `server_test.go`.
+3. **Tool** (`internal/server`): an input struct whose `jsonschema` tags
+   describe each argument to the assistant, a `handlers` method, a text
+   formatter in `text.go` ending with `writeFooter`, and an `mcp.AddTool` call
+   in `New` with `outputSchema[YourResult]()` and annotations.
+4. **Check**: `go test -race ./...`, `golangci-lint run ./...`, then the
+   Inspector with `--method tools/list` and `--method tools/call`.
+5. **Document**: the Tools table above, and [GLOSSARY.md](GLOSSARY.md) for any
+   new domain term.
+
+### Rebuild and reload the client
+
+An MCP client starts the server once and lists its tools at that moment: a
+new build is only seen after the client restarts it.
+
+```sh
+go install -ldflags "-X main.version=$(git describe --tags --always --dirty)" ./cmd/meteoswiss-mcp
+meteoswiss-mcp -version   # the new build, if $(go env GOPATH)/bin is on PATH
+```
+
+Registering `$(go env GOPATH)/bin/meteoswiss-mcp` in the client once (see
+[Connect to an MCP client](#connect-to-an-mcp-client)) means a rebuild never
+needs a configuration change, only a reload:
+
+- **Claude Code**: run `/mcp`, select `meteoswiss` and reconnect, or start a
+  new session. `claude mcp list` shows whether the server starts.
+- **Claude Desktop**: quit it completely (⌘Q, not just closing the window)
+  and open it again.
+
+A new tool missing from the client usually means the old process is still
+running: reload again, then check `tools/list` with the Inspector.
+
 ## Data and licences
 
 - Weather data: Source: MeteoSwiss, [CC BY 4.0](https://opendatadocs.meteoswiss.ch/general/terms-of-use).

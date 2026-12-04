@@ -252,3 +252,25 @@ func TestErrorWithoutData(t *testing.T) {
 		t.Error("want an error when MeteoSwiss was never reached")
 	}
 }
+
+func TestForecastCandidatesTruncated(t *testing.T) {
+	s, _, _ := newTestService()
+	s.candidateLimit = 2 // the fixture has 3 points named Lausanne
+
+	res, err := s.Forecast(context.Background(), "Lausanne", 3)
+	if err != nil {
+		t.Fatalf("Forecast: %v", err)
+	}
+	if len(res.Candidates) != 2 || !res.CandidatesTruncated {
+		t.Errorf("got %d candidates, truncated %v; want 2, truncated", len(res.Candidates), res.CandidatesTruncated)
+	}
+}
+
+func TestForecastCandidatesComplete(t *testing.T) {
+	s, _, _ := newTestService()
+
+	res, _ := s.Forecast(context.Background(), "Lausanne", 3)
+	if len(res.Candidates) != 3 || res.CandidatesTruncated {
+		t.Errorf("got %d candidates, truncated %v; want all 3, not truncated", len(res.Candidates), res.CandidatesTruncated)
+	}
+}

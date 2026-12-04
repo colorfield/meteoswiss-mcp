@@ -16,6 +16,10 @@ const (
 
 	// dataMaxAge is how long loaded data is reused before loading it again.
 	dataMaxAge = 24 * time.Hour
+	// defaultCandidateLimit is the most candidates returned when several
+	// forecast points match a location.
+	defaultCandidateLimit = 20
+
 	// minRefreshInterval is the shortest time between two loads that a
 	// refresh request may trigger: MeteoSwiss publishes a run every hour.
 	minRefreshInterval = time.Hour
@@ -45,18 +49,20 @@ type SearchResult struct {
 // ForecastResult is either the daily summaries of the one matching forecast
 // point (Location), or the Candidates to choose from when several match.
 type ForecastResult struct {
-	Location   *Point         `json:"location,omitempty"`
-	Candidates []Point        `json:"candidates,omitempty"`
-	Days       []DailySummary `json:"days,omitempty"`
+	Location            *Point         `json:"location,omitempty"`
+	Candidates          []Point        `json:"candidates,omitempty"`
+	CandidatesTruncated bool           `json:"candidates_truncated,omitempty"` // more points match than listed
+	Days                []DailySummary `json:"days,omitempty"`
 	Meta
 }
 
 // FreezingLevelResult is either the freezing level of the one matching
 // forecast point (Location), or the Candidates when several match.
 type FreezingLevelResult struct {
-	Location   *Point             `json:"location,omitempty"`
-	Candidates []Point            `json:"candidates,omitempty"`
-	Days       []FreezingLevelDay `json:"days,omitempty"`
+	Location            *Point             `json:"location,omitempty"`
+	Candidates          []Point            `json:"candidates,omitempty"`
+	CandidatesTruncated bool               `json:"candidates_truncated,omitempty"` // more points match than listed
+	Days                []FreezingLevelDay `json:"days,omitempty"`
 	Meta
 }
 
@@ -75,6 +81,8 @@ type Service struct {
 	now     func() time.Time
 	loc     *time.Location
 
+	candidateLimit int
+
 	points   cache[[]Point]
 	daily    cache[DailyData]
 	freezing cache[Series] // loaded only when asked for: the file is ~33 MB
@@ -87,7 +95,7 @@ func NewService(f Fetcher, now func() time.Time) *Service {
 	if err != nil {
 		panic(err) // embedded by time/tzdata: cannot happen
 	}
-	return &Service{fetcher: f, now: now, loc: loc}
+	return &Service{fetcher: f, now: now, loc: loc, candidateLimit: defaultCandidateLimit}
 }
 
 // Search returns the forecast points matching query (see Search).
@@ -106,9 +114,9 @@ func (s *Service) Forecast(ctx context.Context, location string, days int) (Fore
 	if err != nil {
 		return ForecastResult{}, err
 	}
-	match, candidates, pts, err := s.resolve(ctx, location)
+	match, candidates, truncated, pts, err := s.resolve(ctx, location)
 	if err != nil || match == nil {
-		return ForecastResult{Candidates: candidates, Meta: s.meta(pts)}, err
+		return ForecastResult{Candidates: candidates, CandidatesTruncated: truncated, Meta: s.meta(pts)}, err
 	}
 
 	daily, err := s.daily.get(ctx, s.now(), dataMaxAge, s.loadDaily)
@@ -130,9 +138,9 @@ func (s *Service) FreezingLevel(ctx context.Context, location string, days int) 
 	if err != nil {
 		return FreezingLevelResult{}, err
 	}
-	match, candidates, pts, err := s.resolve(ctx, location)
+	match, candidates, truncated, pts, err := s.resolve(ctx, location)
 	if err != nil || match == nil {
-		return FreezingLevelResult{Candidates: candidates, Meta: s.meta(pts)}, err
+		return FreezingLevelResult{Candidates: candidates, CandidatesTruncated: truncated, Meta: s.meta(pts)}, err
 	}
 
 	fl, err := s.freezing.get(ctx, s.now(), dataMaxAge, s.loadFreezing)
@@ -184,17 +192,22 @@ func (s *Service) Refresh(ctx context.Context) (RefreshResult, error) {
 }
 
 // resolve finds the forecast point for location. It returns the match, or the
-// candidates when several points match, with the points' snapshot info.
-func (s *Service) resolve(ctx context.Context, location string) (*Point, []Point, snapshotInfo, error) {
+// candidates when several points match (truncated when there are more than
+// candidateLimit), with the points' snapshot info.
+func (s *Service) resolve(ctx context.Context, location string) (match *Point, candidates []Point, truncated bool, info snapshotInfo, err error) {
 	pts, err := s.points.get(ctx, s.now(), dataMaxAge, s.loadPoints)
 	if err != nil {
-		return nil, nil, snapshotInfo{}, err
+		return nil, nil, false, snapshotInfo{}, err
 	}
-	match, candidates := Resolve(pts.Value, location, 0)
+	// Ask for one more than the limit to know whether the list is complete.
+	match, candidates = Resolve(pts.Value, location, s.candidateLimit+1)
 	if match == nil && len(candidates) == 0 {
-		return nil, nil, pts.info(), fmt.Errorf("%w %q", ErrNoMatch, location)
+		return nil, nil, false, pts.info(), fmt.Errorf("%w %q", ErrNoMatch, location)
 	}
-	return match, candidates, pts.info(), nil
+	if len(candidates) > s.candidateLimit {
+		candidates, truncated = candidates[:s.candidateLimit], true
+	}
+	return match, candidates, truncated, pts.info(), nil
 }
 
 func checkDays(days int) (int, error) {

@@ -52,6 +52,12 @@ func (f fakeForecasts) Forecast(_ context.Context, location string, days int) (m
 			},
 			Meta: f.meta(),
 		}, nil
+	case "berg":
+		return meteoswiss.ForecastResult{
+			Candidates:          []meteoswiss.Point{{ID: 1, Type: meteoswiss.PointOfInterest, Name: "Zugerberg Hochwacht"}},
+			CandidatesTruncated: true,
+			Meta:                f.meta(),
+		}, nil
 	case "Lausanne":
 		return meteoswiss.ForecastResult{
 			Candidates: []meteoswiss.Point{
@@ -229,5 +235,14 @@ func TestRefreshText(t *testing.T) {
 
 	if !strings.Contains(got, "Loaded forecast run") {
 		t.Errorf("text = %q, want the refresh message", got)
+	}
+}
+
+func TestGetForecastCandidatesTruncated(t *testing.T) {
+	cs := connect(t, fakeForecasts{})
+	got := text(t, call(t, cs, "get_forecast", map[string]any{"location": "berg"}))
+
+	if !strings.Contains(got, "Only the first") || !strings.Contains(got, "search_locations") {
+		t.Errorf("text does not say the list is truncated:\n%s", got)
 	}
 }

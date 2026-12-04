@@ -29,7 +29,7 @@ func formatForecast(location string, res meteoswiss.ForecastResult) string {
 	var b strings.Builder
 	writeWarning(&b, res.Meta)
 	if res.Location == nil {
-		writeCandidates(&b, location, res.Candidates)
+		writeCandidates(&b, location, res.Candidates, res.CandidatesTruncated)
 		return b.String()
 	}
 
@@ -59,7 +59,7 @@ func formatFreezingLevel(location string, res meteoswiss.FreezingLevelResult) st
 	var b strings.Builder
 	writeWarning(&b, res.Meta)
 	if res.Location == nil {
-		writeCandidates(&b, location, res.Candidates)
+		writeCandidates(&b, location, res.Candidates, res.CandidatesTruncated)
 		return b.String()
 	}
 
@@ -93,10 +93,13 @@ func writeWarning(b *strings.Builder, m meteoswiss.Meta) {
 	}
 }
 
-func writeCandidates(b *strings.Builder, location string, candidates []meteoswiss.Point) {
+func writeCandidates(b *strings.Builder, location string, candidates []meteoswiss.Point, truncated bool) {
 	fmt.Fprintf(b, "Several forecast points match %q. Ask again with the postal code or station code of one of them:\n", location)
 	for _, p := range candidates {
 		fmt.Fprintf(b, "- %s\n", pointLabel(p))
+	}
+	if truncated {
+		fmt.Fprintf(b, "Only the first %d are listed; use search_locations with a more precise query.\n", len(candidates))
 	}
 }
 

@@ -1,0 +1,22 @@
+version: "2"
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - revive
+    - gosec
+    - misspell
+  settings:
+    gosec:
+      excludes:
+        - G104 # unchecked errors: errcheck already reports them, with the preset below
+  exclusions:
+    presets:
+      # Unchecked Close/Flush/Print errors: idiomatic on read paths.
+      - std-error-handling
+
+formatters:
+  enable:
+    - gofmt

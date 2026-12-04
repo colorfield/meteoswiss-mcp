@@ -36,11 +36,11 @@ func (f fakeForecasts) meta() meteoswiss.Meta {
 	return m
 }
 
-func (f fakeForecasts) Search(_ context.Context, query string, _ int) (meteoswiss.SearchResult, error) {
+func (f fakeForecasts) Search(context.Context, string, int) (meteoswiss.SearchResult, error) {
 	return meteoswiss.SearchResult{Points: []meteoswiss.Point{zurich}, Meta: f.meta()}, nil
 }
 
-func (f fakeForecasts) Forecast(_ context.Context, location string, days int) (meteoswiss.ForecastResult, error) {
+func (f fakeForecasts) Forecast(_ context.Context, location string, _ int) (meteoswiss.ForecastResult, error) {
 	switch location {
 	case "8001":
 		return meteoswiss.ForecastResult{
@@ -71,7 +71,7 @@ func (f fakeForecasts) Forecast(_ context.Context, location string, days int) (m
 	}
 }
 
-func (f fakeForecasts) FreezingLevel(_ context.Context, location string, days int) (meteoswiss.FreezingLevelResult, error) {
+func (f fakeForecasts) FreezingLevel(context.Context, string, int) (meteoswiss.FreezingLevelResult, error) {
 	return meteoswiss.FreezingLevelResult{
 		Location: &zurich,
 		Days: []meteoswiss.FreezingLevelDay{{

@@ -65,6 +65,17 @@ func (f *fakeFetcher) count(url string) int {
 	return f.opened[url]
 }
 
+// must returns a checker that fails the test when a setup call errs:
+// must(t)(s.Forecast(ctx, "8001", 3)).
+func must(t *testing.T) func(any, error) {
+	return func(_ any, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // fakeClock is a settable clock.
 type fakeClock struct {
 	mu sync.Mutex
@@ -158,8 +169,8 @@ func TestFreezingLevelLoadsOnlyWhenAsked(t *testing.T) {
 	s, f, _ := newTestService()
 	ctx := context.Background()
 
-	s.Forecast(ctx, "8001", 3)
-	s.Search(ctx, "Zürich", 0)
+	must(t)(s.Forecast(ctx, "8001", 3))
+	must(t)(s.Search(ctx, "Zürich", 0))
 	if n := f.count(fakeRunURL(FreezingLevelParam)); n != 0 {
 		t.Fatalf("freezing level file opened %d times before being asked for", n)
 	}
@@ -171,7 +182,7 @@ func TestFreezingLevelLoadsOnlyWhenAsked(t *testing.T) {
 	if len(res.Days) != 2 || len(res.Days[0].Samples) == 0 {
 		t.Errorf("Days = %+v, want 2 days with samples", res.Days)
 	}
-	s.FreezingLevel(ctx, "8001", 2)
+	must(t)(s.FreezingLevel(ctx, "8001", 2))
 	if n := f.count(fakeRunURL(FreezingLevelParam)); n != 1 {
 		t.Errorf("freezing level file opened %d times, want 1", n)
 	}
@@ -181,15 +192,15 @@ func TestDataReusedFor24h(t *testing.T) {
 	s, f, clock := newTestService()
 	ctx := context.Background()
 
-	s.Forecast(ctx, "8001", 3)
+	must(t)(s.Forecast(ctx, "8001", 3))
 	clock.Advance(23 * time.Hour)
-	s.Forecast(ctx, "8001", 3)
+	must(t)(s.Forecast(ctx, "8001", 3))
 	if f.count(fakePointsURL) != 1 || f.count(fakeRunURL("tre200px")) != 1 {
 		t.Errorf("after 23 h: points opened %d, daily %d times; want 1 each", f.count(fakePointsURL), f.count(fakeRunURL("tre200px")))
 	}
 
 	clock.Advance(2 * time.Hour)
-	s.Forecast(ctx, "8001", 3)
+	must(t)(s.Forecast(ctx, "8001", 3))
 	if f.count(fakePointsURL) != 2 || f.count(fakeRunURL("tre200px")) != 2 {
 		t.Errorf("after 25 h: points opened %d, daily %d times; want 2 each", f.count(fakePointsURL), f.count(fakeRunURL("tre200px")))
 	}
@@ -198,8 +209,8 @@ func TestDataReusedFor24h(t *testing.T) {
 func TestRefreshRateLimited(t *testing.T) {
 	s, f, clock := newTestService()
 	ctx := context.Background()
-	s.Forecast(ctx, "8001", 3)
-	s.FreezingLevel(ctx, "8001", 1)
+	must(t)(s.Forecast(ctx, "8001", 3))
+	must(t)(s.FreezingLevel(ctx, "8001", 1))
 
 	clock.Advance(30 * time.Minute)
 	res, err := s.Refresh(ctx)
@@ -222,7 +233,7 @@ func TestRefreshRateLimited(t *testing.T) {
 		t.Errorf("after 61 min: daily file opened %d times, want 2", f.count(fakeRunURL("tre200px")))
 	}
 
-	s.FreezingLevel(ctx, "8001", 1)
+	must(t)(s.FreezingLevel(ctx, "8001", 1))
 	if n := f.count(fakeRunURL(FreezingLevelParam)); n != 2 {
 		t.Errorf("freezing level file opened %d times after a refresh, want 2", n)
 	}
@@ -231,7 +242,7 @@ func TestRefreshRateLimited(t *testing.T) {
 func TestStaleWarning(t *testing.T) {
 	s, f, clock := newTestService()
 	ctx := context.Background()
-	s.Forecast(ctx, "8001", 3)
+	must(t)(s.Forecast(ctx, "8001", 3))
 
 	f.fail.Store(true)
 	clock.Advance(25 * time.Hour)

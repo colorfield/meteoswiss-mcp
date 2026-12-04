@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 	_ "time/tzdata" // Europe/Zurich must load on hosts without a time zone database
 )
@@ -227,7 +228,11 @@ func (s *Service) loadPoints(ctx context.Context) ([]Point, time.Time, error) {
 		return nil, time.Time{}, fmt.Errorf("download forecast points: %w", err)
 	}
 	defer body.Close()
+	start := time.Now()
 	points, err := ParsePoints(body)
+	if err == nil {
+		slog.InfoContext(ctx, "loaded forecast points", "points", len(points), "took", time.Since(start))
+	}
 	return points, time.Time{}, err
 }
 
@@ -236,6 +241,7 @@ func (s *Service) loadDaily(ctx context.Context) (DailyData, time.Time, error) {
 	if err != nil {
 		return nil, time.Time{}, err
 	}
+	start := time.Now()
 	data := DailyData{}
 	for _, param := range DailyParams {
 		series, err := s.loadSeries(ctx, run, param)
@@ -244,6 +250,7 @@ func (s *Service) loadDaily(ctx context.Context) (DailyData, time.Time, error) {
 		}
 		data[param] = series
 	}
+	slog.InfoContext(ctx, "loaded daily forecast", "run", run.RefTime, "took", time.Since(start))
 	return data, run.RefTime, nil
 }
 
@@ -252,7 +259,11 @@ func (s *Service) loadFreezing(ctx context.Context) (Series, time.Time, error) {
 	if err != nil {
 		return nil, time.Time{}, err
 	}
+	start := time.Now()
 	series, err := s.loadSeries(ctx, run, FreezingLevelParam)
+	if err == nil {
+		slog.InfoContext(ctx, "loaded freezing level", "run", run.RefTime, "took", time.Since(start))
+	}
 	return series, run.RefTime, err
 }
 

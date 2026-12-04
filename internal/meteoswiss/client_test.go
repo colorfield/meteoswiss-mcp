@@ -2,7 +2,7 @@ package meteoswiss
 
 import (
 	"context"
-	"io"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -25,9 +25,9 @@ func newSTACServer(t *testing.T) *httptest.Server {
 	t.Cleanup(srv.Close)
 
 	mux.HandleFunc("GET /api/stac/v1/collections/ch.meteoschweiz.ogd-local-forecasting/items",
-		func(w http.ResponseWriter, r *http.Request) {
+		func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/geo+json")
-			io.WriteString(w, strings.ReplaceAll(string(items), "{{BASE}}", srv.URL))
+			fmt.Fprint(w, strings.ReplaceAll(string(items), "{{BASE}}", srv.URL))
 		})
 	return srv
 }
@@ -73,7 +73,7 @@ func TestOpenSendsUserAgent(t *testing.T) {
 	var userAgent string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userAgent = r.Header.Get("User-Agent")
-		io.WriteString(w, "ok")
+		fmt.Fprint(w, "ok")
 	}))
 	defer srv.Close()
 
@@ -89,7 +89,7 @@ func TestOpenSendsUserAgent(t *testing.T) {
 }
 
 func TestOpenNon2xx(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 	}))
 	defer srv.Close()

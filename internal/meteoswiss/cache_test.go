@@ -23,12 +23,22 @@ func countingLoader(calls *atomic.Int32) loader[int] {
 	}
 }
 
+// mustGet calls c.get and fails the test on error.
+func mustGet(t *testing.T, c *cache[int], now time.Time, load loader[int]) snapshot[int] {
+	t.Helper()
+	snap, err := c.get(context.Background(), now, maxAge, load)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	return snap
+}
+
 func TestCacheReusesFreshValue(t *testing.T) {
 	var c cache[int]
 	var calls atomic.Int32
 	ctx := context.Background()
 
-	c.get(ctx, t0, maxAge, countingLoader(&calls))
+	mustGet(t, &c, t0, countingLoader(&calls))
 	snap, err := c.get(ctx, t0.Add(23*time.Hour), maxAge, countingLoader(&calls))
 
 	if err != nil || snap.Value != 1 || calls.Load() != 1 {
@@ -42,10 +52,9 @@ func TestCacheReusesFreshValue(t *testing.T) {
 func TestCacheReloadsAfterMaxAge(t *testing.T) {
 	var c cache[int]
 	var calls atomic.Int32
-	ctx := context.Background()
 
-	c.get(ctx, t0, maxAge, countingLoader(&calls))
-	snap, _ := c.get(ctx, t0.Add(maxAge+time.Second), maxAge, countingLoader(&calls))
+	mustGet(t, &c, t0, countingLoader(&calls))
+	snap := mustGet(t, &c, t0.Add(maxAge+time.Second), countingLoader(&calls))
 
 	if calls.Load() != 2 || snap.Value != 2 {
 		t.Errorf("got %d loads, value %d; want 2 loads, value 2", calls.Load(), snap.Value)
@@ -55,11 +64,10 @@ func TestCacheReloadsAfterMaxAge(t *testing.T) {
 func TestCacheInvalidateForcesReload(t *testing.T) {
 	var c cache[int]
 	var calls atomic.Int32
-	ctx := context.Background()
 
-	c.get(ctx, t0, maxAge, countingLoader(&calls))
+	mustGet(t, &c, t0, countingLoader(&calls))
 	c.invalidate()
-	c.get(ctx, t0.Add(time.Minute), maxAge, countingLoader(&calls))
+	mustGet(t, &c, t0.Add(time.Minute), countingLoader(&calls))
 
 	if calls.Load() != 2 {
 		t.Errorf("got %d loads, want 2", calls.Load())
@@ -146,7 +154,7 @@ func TestCacheCallerCancelDoesNotFailOthers(t *testing.T) {
 func TestCacheStaleOnError(t *testing.T) {
 	var c cache[int]
 	ctx := context.Background()
-	c.get(ctx, t0, maxAge, func(context.Context) (int, time.Time, error) { return 1, run0, nil })
+	mustGet(t, &c, t0, func(context.Context) (int, time.Time, error) { return 1, run0, nil })
 
 	failing := func(context.Context) (int, time.Time, error) { return 0, time.Time{}, errors.New("network down") }
 	snap, err := c.get(ctx, t0.Add(25*time.Hour), maxAge, failing)

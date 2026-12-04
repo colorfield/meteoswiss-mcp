@@ -1,0 +1,45 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "20261204-ch",
+   "type": "Feature",
+   "properties": {
+    "datetime": "2026-12-04T04:00:20.893048Z",
+    "title": "CH at 04.12.2026",
+    "created": "2026-12-03T04:00:49.697333Z",
+    "updated": "2026-12-04T16:04:31.865895Z",
+    "expires": "2026-12-07T00:12:00Z"
+   },
+   "assets": {
+    "vnut12.lssw.202612041400.jp2000d0.csv": {
+     "type": "text/csv",
+     "href": "{{BASE}}/ch.meteoschweiz.ogd-local-forecasting/20261204-ch/vnut12.lssw.202612041400.jp2000d0.csv",
+     "updated": "2026-12-04T14:04:41.852017Z"
+    },
+    "vnut12.lssw.202612041400.tre200px.csv": {
+     "type": "text/csv",
+     "href": "{{BASE}}/ch.meteoschweiz.ogd-local-forecasting/20261204-ch/vnut12.lssw.202612041400.tre200px.csv",
+     "updated": "2026-12-04T14:02:58.357778Z"
+    },
+    "vnut12.lssw.202612041500.tre200px.csv": {
+     "type": "text/csv",
+     "href": "{{BASE}}/ch.meteoschweiz.ogd-local-forecasting/20261204-ch/vnut12.lssw.202612041500.tre200px.csv",
+     "updated": "2026-12-04T15:02:55.934652Z"
+    }
+   }
+  },
+  {
+   "id": "20261205-ch",
+   "type": "Feature",
+   "properties": {
+    "datetime": "2026-12-04T04:00:20.893219Z",
+    "title": "CH at 05.12.2026",
+    "created": "2026-12-04T04:00:38.697441Z",
+    "updated": "2026-12-04T04:00:38.447822Z",
+    "expires": "2026-12-08T00:12:00Z"
+   },
+   "assets": {}
+  }
+ ]
+}

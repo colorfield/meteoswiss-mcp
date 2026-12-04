@@ -3,6 +3,7 @@ package meteoswiss
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -75,5 +76,19 @@ func TestPointTypeMarshalText(t *testing.T) {
 	}
 	if string(got) != `"point_of_interest"` {
 		t.Errorf("json.Marshal(PointOfInterest) = %s, want \"point_of_interest\"", got)
+	}
+}
+
+func TestParsePointsSkipsUnknownType(t *testing.T) {
+	csv := "point_id;point_type_id;station_abbr;postal_code;point_name;point_height_masl;point_coordinates_wgs84_lat;point_coordinates_wgs84_lon\n" +
+		"71;1;SMA;;Fluntern;556.0;47.38;8.57\n" +
+		"9;4;;;Some new kind;500.0;46.0;7.0\n"
+
+	points, err := ParsePoints(strings.NewReader(csv))
+	if err != nil {
+		t.Fatalf("ParsePoints: %v", err)
+	}
+	if len(points) != 1 || points[0].Type != Station {
+		t.Errorf("got %+v, want only the station (type 4 is unknown)", points)
 	}
 }

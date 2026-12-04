@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"slices"
 	"strconv"
 	"time"
@@ -25,7 +26,7 @@ const timestampLayout = "200601021504"
 // ParseSeries reads a MeteoSwiss value file (one parameter, all forecast
 // points): header point_id;point_type_id;Date;<param>, ISO-8859-1, UTC
 // timestamps. A missing or non-numeric value skips its row: absent data is
-// never read as 0.
+// never read as 0. A file without any value is an error.
 func ParseSeries(r io.Reader) (param string, s Series, err error) {
 	cr := newCSVReader(r)
 
@@ -49,8 +50,8 @@ func ParseSeries(r io.Reader) (param string, s Series, err error) {
 		}
 
 		v, err := strconv.ParseFloat(rec[3], 64)
-		if err != nil {
-			continue // missing value: "" or "-"
+		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+			continue // missing value: "", "-", or not a finite number
 		}
 		key, t, err := parseRowKey(rec)
 		if err != nil {
@@ -59,6 +60,11 @@ func ParseSeries(r io.Reader) (param string, s Series, err error) {
 		s[key] = append(s[key], Value{Time: t, V: v})
 	}
 
+	if len(s) == 0 {
+		// Every row lacked a value: more likely a format change than a forecast
+		// without data. Failing lets the cache keep serving older data.
+		return "", nil, fmt.Errorf("%s: no values in file", param)
+	}
 	for _, values := range s {
 		slices.SortFunc(values, func(a, b Value) int { return a.Time.Compare(b.Time) })
 	}

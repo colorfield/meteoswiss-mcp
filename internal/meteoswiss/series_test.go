@@ -47,3 +47,28 @@ func TestParseSeriesBadHeader(t *testing.T) {
 		t.Error("want an error for a header without the Date column")
 	}
 }
+
+func TestParseSeriesSkipsNonFinite(t *testing.T) {
+	csv := "point_id;point_type_id;Date;tre200px\n" +
+		"71;1;202612040000;NaN\n" +
+		"71;1;202612050000;+Inf\n" +
+		"71;1;202612060000;3.5\n"
+
+	_, series, err := ParseSeries(strings.NewReader(csv))
+	if err != nil {
+		t.Fatalf("ParseSeries: %v", err)
+	}
+	if got := series[PointKey{Station, 71}]; len(got) != 1 || got[0].V != 3.5 {
+		t.Errorf("got %+v, want only the 3.5 value (NaN and Inf are not numbers)", got)
+	}
+}
+
+func TestParseSeriesWithoutValues(t *testing.T) {
+	csv := "point_id;point_type_id;Date;tre200px\n" +
+		"71;1;202612040000;3,5\n" + // a decimal comma: the format changed
+		"71;1;202612050000;-\n"
+
+	if _, _, err := ParseSeries(strings.NewReader(csv)); err == nil {
+		t.Error("want an error when no row has a value: the file format may have changed")
+	}
+}

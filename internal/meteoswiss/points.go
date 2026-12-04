@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strconv"
 
 	"golang.org/x/text/encoding/charmap"
@@ -32,6 +33,11 @@ func (t PointType) String() string {
 	default:
 		return fmt.Sprintf("unknown_%d", int(t))
 	}
+}
+
+// known reports whether t is one of the point types this package knows.
+func (t PointType) known() bool {
+	return t == Station || t == PostalCode || t == PointOfInterest
 }
 
 // MarshalText makes JSON encode a PointType as its name instead of a number.
@@ -71,7 +77,8 @@ var pointColumns = []string{
 
 // ParsePoints reads the MeteoSwiss points file
 // (ogd-local-forecasting_meta_point.csv): semicolon-separated, ISO-8859-1.
-// Duplicate rows are dropped, keeping the first.
+// Duplicate rows are dropped, keeping the first. Points of a type this
+// package does not know are skipped: tool output declares the known types.
 func ParsePoints(r io.Reader) ([]Point, error) {
 	cr := newCSVReader(r)
 
@@ -86,6 +93,7 @@ func ParsePoints(r io.Reader) ([]Point, error) {
 
 	var points []Point
 	seen := map[PointKey]bool{}
+	unknown := 0
 	for {
 		rec, err := cr.Read()
 		if errors.Is(err, io.EOF) {
@@ -99,11 +107,18 @@ func ParsePoints(r io.Reader) ([]Point, error) {
 		if err != nil {
 			return nil, fmt.Errorf("points line %d: %w", lineOf(cr), err)
 		}
+		if !p.Type.known() {
+			unknown++
+			continue
+		}
 		if seen[p.Key()] {
 			continue
 		}
 		seen[p.Key()] = true
 		points = append(points, p)
+	}
+	if unknown > 0 {
+		slog.Warn("skipped forecast points of an unknown type", "count", unknown)
 	}
 	return points, nil
 }

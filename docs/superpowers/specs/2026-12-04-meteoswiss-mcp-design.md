@@ -34,6 +34,6 @@ A Go MCP server, first a Go learning project, later possibly a production tool. 
 
 ## Code
 
-- Module `github.com/colorfield/meteoswiss-mcp`, `go 1.25`, `github.com/modelcontextprotocol/go-sdk` v1.9.0, stdio transport. `server.New` knows nothing about the transport, so HTTP can be added in `main.go` later.
+- Module `github.com/colorfield/meteoswiss-mcp`, `go 1.26` (Go supports the two latest releases; current x/text needs 1.26), `github.com/modelcontextprotocol/go-sdk` v1.9.0, stdio transport. `server.New` knows nothing about the transport, so HTTP can be added in `main.go` later.
 - `cmd/meteoswiss-mcp` entry point; `internal/meteoswiss` data and domain, no MCP dependency; `internal/server` MCP tools.
 - `log/slog` to stderr only. Tests first, `httptest` and fixtures, no network in unit tests; live test behind `-tags=integration`. golangci-lint, GitHub Actions, README (Claude Code and Claude Desktop setup, attribution), MIT licence.

@@ -6,13 +6,13 @@
 
 **Architecture:** `internal/meteoswiss` downloads and parses MeteoSwiss open data, caches it in memory and answers domain questions through a `Service`; it has no MCP dependency. `internal/server` maps the `Service` to MCP tools and formats text. `cmd/meteoswiss-mcp` wires both to the stdio transport.
 
-**Tech Stack:** Go 1.25+, `github.com/modelcontextprotocol/go-sdk` v1.9.0, `golang.org/x/text` (ISO-8859-1, accent folding), `golang.org/x/sync/singleflight`, golangci-lint, GitHub Actions.
+**Tech Stack:** Go 1.26+, `github.com/modelcontextprotocol/go-sdk` v1.9.0, `golang.org/x/text` (ISO-8859-1, accent folding), `golang.org/x/sync/singleflight`, golangci-lint, GitHub Actions.
 
 **Spec:** `docs/superpowers/specs/2026-12-04-meteoswiss-mcp-design.md` (vocabulary: `GLOSSARY.md`, decision: `docs/adr/0001-freezing-level-before-snowfall-limit.md`).
 
 ## Global Constraints
 
-- Module path `github.com/colorfield/meteoswiss-mcp`; `go.mod` declares `go 1.25`.
+- Module path `github.com/colorfield/meteoswiss-mcp`; `go.mod` declares `go 1.26`.
 - Everything in the repo is in English: code, comments, docs, tool texts, commit messages.
 - Use the glossary terms in names and texts: forecast point, point type, forecast run, daily summary, freezing level. Never call the freezing level a snow line or snowfall limit.
 - Never write to stdout except through the MCP transport; logs go through `log/slog` to stderr.
@@ -494,6 +494,6 @@ Expected: the four tools.
 
 - [ ] **Step 5: README**
 
-Sections: what it does (four tools); requirements (Go 1.25+); build; connect to Claude Code (`claude mcp add meteoswiss -- /absolute/path/to/meteoswiss-mcp`) and Claude Desktop (`claude_desktop_config.json` snippet); data freshness (24 h, refresh at most hourly); limits (freezing level, not snowfall limit, link to ADR 0001); tests (`go test ./...`, `-tags=integration`); data attribution "Source: MeteoSwiss", CC BY 4.0, pictogram texts from MeteoSwiss/opendata-localforecast-demos (BSD-3-Clause); licence MIT.
+Sections: what it does (four tools); requirements (Go 1.26+); build; connect to Claude Code (`claude mcp add meteoswiss -- /absolute/path/to/meteoswiss-mcp`) and Claude Desktop (`claude_desktop_config.json` snippet); data freshness (24 h, refresh at most hourly); limits (freezing level, not snowfall limit, link to ADR 0001); tests (`go test ./...`, `-tags=integration`); data attribution "Source: MeteoSwiss", CC BY 4.0, pictogram texts from MeteoSwiss/opendata-localforecast-demos (BSD-3-Clause); licence MIT.
 
 - [ ] **Step 6: Commit** — `feat: add entry point, CI and documentation`

@@ -178,3 +178,68 @@ func TestCacheErrorWithoutValue(t *testing.T) {
 		t.Error("want an error when nothing was ever loaded")
 	}
 }
+
+func TestCacheStaleWhenCallerGivesUp(t *testing.T) {
+	var c cache[int]
+	mustGet(t, &c, t0, func(context.Context) (int, time.Time, error) { return 1, run0, nil })
+
+	release := make(chan struct{})
+	defer close(release)
+	hanging := func(context.Context) (int, time.Time, error) {
+		<-release // MeteoSwiss hangs instead of refusing
+		return 2, run0, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+
+	snap, err := c.get(ctx, t0.Add(25*time.Hour), maxAge, hanging)
+	if err != nil {
+		t.Fatalf("err = %v, want the old value instead", err)
+	}
+	if snap.Value != 1 || !snap.Stale || snap.Err == nil {
+		t.Errorf("got value %d, stale %v, err %v; want old value 1, stale, with a reason", snap.Value, snap.Stale, snap.Err)
+	}
+}
+
+func TestCacheBacksOffAfterFailure(t *testing.T) {
+	var c cache[int]
+	mustGet(t, &c, t0, func(context.Context) (int, time.Time, error) { return 1, run0, nil })
+
+	var failures atomic.Int32
+	failing := func(context.Context) (int, time.Time, error) {
+		failures.Add(1)
+		return 0, time.Time{}, errors.New("network down")
+	}
+	down := t0.Add(25 * time.Hour)
+
+	mustGet(t, &c, down, failing)
+	snap := mustGet(t, &c, down.Add(time.Minute), failing)
+	if failures.Load() != 1 {
+		t.Errorf("one minute after a failure: %d load attempts, want 1 (no retry yet)", failures.Load())
+	}
+	if !snap.Stale || snap.Err == nil || snap.Value != 1 {
+		t.Errorf("during back-off: got value %d, stale %v, err %v; want old value, stale, with the error", snap.Value, snap.Stale, snap.Err)
+	}
+
+	mustGet(t, &c, down.Add(retryAfter+time.Second), failing)
+	if failures.Load() != 2 {
+		t.Errorf("after the back-off: %d load attempts, want 2", failures.Load())
+	}
+}
+
+func TestCacheBacksOffWithoutValue(t *testing.T) {
+	var c cache[int]
+	var failures atomic.Int32
+	failing := func(context.Context) (int, time.Time, error) {
+		failures.Add(1)
+		return 0, time.Time{}, errors.New("network down")
+	}
+
+	c.get(context.Background(), t0, maxAge, failing) //nolint:errcheck // the error is the point
+	if _, err := c.get(context.Background(), t0.Add(time.Minute), maxAge, failing); err == nil {
+		t.Error("during back-off without data: want the last error")
+	}
+	if failures.Load() != 1 {
+		t.Errorf("got %d load attempts, want 1", failures.Load())
+	}
+}

@@ -11,8 +11,12 @@ A place for which MeteoSwiss publishes a local forecast, identified by its **Poi
 _Avoid_: City, location, station (when any point type is meant)
 
 **Point type**:
-The kind of **Forecast point**: a weather station, a postal code centre, or a mountain point (peak, pass, hut).
+The kind of **Forecast point**: a weather station, a postal code centre, or a **Point of interest**.
 _Avoid_: Category, kind
+
+**Point of interest**:
+A **Forecast point** that is neither a station nor a postal code centre: mostly peaks, passes and mountain huts, plus a few broad areas such as "Ouest romand".
+_Avoid_: Mountain point, POI
 
 ### Forecasts
 

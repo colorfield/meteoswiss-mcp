@@ -1,0 +1,17 @@
+point_id;point_type_id;station_abbr;postal_code;point_name;point_type_de;point_type_fr;point_type_it;point_type_en;point_height_masl;point_coordinates_lv95_east;point_coordinates_lv95_north;point_coordinates_wgs84_lat;point_coordinates_wgs84_lon
+59;1;KLO;;Zürich / Kloten;Station;Station;Stazione;Station;426.0;2682711.0;1259339.0;47.479611;8.535961
+71;1;SMA;;Zürich / Fluntern;Station;Station;Stazione;Station;604.0;2685223.0;1248410.0;47.381003;8.567194
+123;1;SNG;;Seengen;Station;Station;Stazione;Station;445.0;2656680.0;1242100.0;47.327328;8.18845
+123;1;SNG;;Seengen;Station;Station;Stazione;Station;445.0;2656680.0;1242100.0;47.327328;8.18845
+270;1;LSN;;Lausanne;Station;Station;Stazione;Station;601.0;2538976.0;1153256.0;46.527819;6.643267
+3958;1;NABLAU;;Lausanne;Station;Station;Stazione;Station;538.0;2538690.0;1152624.0;46.522108;6.639625
+100025;2;;1000;Lausanne 25;Zentrum Postleitzahl;Centre code postal;Centro codice postale;Postal code center;837.0;2542061.0;1156539.0;46.557622;6.683067
+100026;2;;1000;Lausanne 26;Zentrum Postleitzahl;Centre code postal;Centro codice postale;Postal code center;849.0;2543070.0;1156357.0;46.556072;6.696247
+100027;2;;1000;Lausanne 27;Zentrum Postleitzahl;Centre code postal;Centro codice postale;Postal code center;766.0;2541994.0;1154826.0;46.542208;6.682408
+100300;2;;1003;Lausanne;Zentrum Postleitzahl;Centre code postal;Centro codice postale;Postal code center;488.0;2538100.0;1152444.0;46.520433;6.631964
+120400;2;;1204;Genève;Zentrum Postleitzahl;Centre code postal;Centro codice postale;Postal code center;394.0;2500232.0;1117567.0;46.202164;6.146033
+800100;2;;8001;Zürich;Zentrum Postleitzahl;Centre code postal;Centro codice postale;Postal code center;409.0;2683348.0;1247414.0;47.372289;8.542189
+800200;2;;8002;Zürich;Zentrum Postleitzahl;Centre code postal;Centro codice postale;Postal code center;431.0;2682417.0;1246175.0;47.361264;8.529636
+213;3;;;Ouest romand;Point of Interest;Point of Interest;Point of Interest;Point of Interest;490.0;2562127.0;1184612.0;46.811586;6.942417
+435;3;;;Schilthorn;Point of Interest;Point of Interest;Point of Interest;Point of Interest;2958.0;2630453.0;1156278.0;46.557089;7.835758
+436;3;;;Cabane Arpitettaz CAS;Point of Interest;Point of Interest;Point of Interest;Point of Interest;2786.0;2618613.0;1105515.0;46.100886;7.679333

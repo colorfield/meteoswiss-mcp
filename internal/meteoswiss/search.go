@@ -15,8 +15,8 @@ import (
 const DefaultSearchLimit = 10
 
 // Search finds the forecast points matching query: a place name, a 4-digit
-// postal code or a station code such as LSN. Matching ignores case, accents
-// and surrounding spaces:
+// postal code or a station code such as LSN. Matching ignores case, accents,
+// punctuation and spacing (see normalize):
 //
 //   - a 4-digit query matches the points of that postal code;
 //   - otherwise points whose name equals the query, if there are any;
@@ -65,7 +65,9 @@ func Resolve(points []Point, query string, limit int) (match *Point, candidates 
 	return nil, found
 }
 
-// normalize folds a name for comparison: "  Genève " becomes "geneve".
+// normalize folds a name for comparison: case, accents, punctuation and
+// spacing are ignored, so "  St. Moritz" and "st moritz" are equal, as are
+// "La Chaux-de-Fonds" and "la chaux de fonds".
 func normalize(s string) string {
 	// A transform.Transformer keeps state, so build one per call: Search may
 	// run concurrently.
@@ -74,7 +76,13 @@ func normalize(s string) string {
 	if err != nil {
 		folded = s
 	}
-	return strings.ToLower(strings.TrimSpace(folded))
+	folded = strings.Map(func(r rune) rune {
+		if unicode.IsPunct(r) || unicode.IsSymbol(r) {
+			return ' '
+		}
+		return unicode.ToLower(r)
+	}, folded)
+	return strings.Join(strings.Fields(folded), " ")
 }
 
 func isPostalCode(q string) bool {

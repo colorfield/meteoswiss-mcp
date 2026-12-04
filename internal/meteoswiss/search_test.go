@@ -144,3 +144,18 @@ func TestResolve(t *testing.T) {
 		t.Errorf("Atlantis: got match %v, candidates %v; want neither", match, keysOf(candidates))
 	}
 }
+
+func TestNormalizeIgnoresPunctuation(t *testing.T) {
+	pairs := [][2]string{
+		{"St Moritz", "St. Moritz"},
+		{"la chaux de fonds", "La Chaux-de-Fonds"},
+		{"l'Abbaye", "L’Abbaye"},
+		{"Zurich Fluntern", "Zürich / Fluntern"},
+		{"  Bad   Ragaz ", "Bad Ragaz"},
+	}
+	for _, p := range pairs {
+		if a, b := normalize(p[0]), normalize(p[1]); a != b {
+			t.Errorf("normalize(%q) = %q, normalize(%q) = %q; want equal", p[0], a, p[1], b)
+		}
+	}
+}

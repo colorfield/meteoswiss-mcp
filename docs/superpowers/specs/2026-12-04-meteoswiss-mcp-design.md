@@ -20,7 +20,7 @@ A Go MCP server, first a Go learning project, later possibly a production tool. 
 | `get_freezing_level` | `location`, `days` 1–8, default 3 | per local day: min/max freezing level (m), and samples every 3 h (local 00, 03, … 21) from now |
 | `refresh_forecast_data` | none | whether data was refreshed, and the run now in use |
 
-- Matching: case- and accent-insensitive, trimmed. A 4-digit query matches postal codes. Else exact name matches, if any; else the station with that station code (e.g. `LSN`, so that stations sharing a name stay reachable); else names containing the query. Ordered postal codes, stations, points of interest, then name, then id; at most `limit` (10).
+- Matching: ignores case, accents, punctuation and spacing (`St Moritz` = `St. Moritz`). Local names only: English exonyms (Geneva, Lucerne) are not matched; tool texts ask for local names. A 4-digit query matches postal codes. Else exact name matches, if any; else the station with that station code (e.g. `LSN`, so that stations sharing a name stay reachable); else names containing the query. Ordered postal codes, stations, points of interest, then name, then id; at most `limit` (10).
 - `get_forecast` / `get_freezing_level`: one match → the answer; several → the candidates (at most 20, with `candidates_truncated` when more match), no forecast; none → tool error.
 - Every result carries `forecast_run` and `fetched_at` (Europe/Zurich, RFC 3339), `source: "MeteoSwiss"`, and `stale`/`warning` when relevant. Structured output plus a short English text. All times and days in Europe/Zurich.
 
